@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard Review Race - Addition of Integers</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        background: #f4f8fb;
+        color: #222;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    header {
+        background: #0077cc;
+        color: white;
+        width: 100%;
+        padding: 15px;
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    .container {
+        max-width: 700px;
+        width: 95%;
+        margin-top: 20px;
+    }
+
+    input, select {
+        font-size: 1.2rem;
+        padding: 10px;
+        margin: 5px;
+        text-align: center;
+    }
+
+    .card {
+        background: white;
+        border-radius: 12px;
+        padding: 40px;
+        font-size: 2rem;
+        margin: 20px 0;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    button {
+        font-size: 1rem;
+        padding: 12px 20px;
+        margin: 5px;
+        border: none;
+        border-radius: 8px;
+        background: #00a86b;
+        color: white;
+        cursor: pointer;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .feedback { font-size: 1.2rem; margin-top: 10px; }
+    .timer { font-size: 1.2rem; font-weight: bold; }
+
+    table {
+        width: 100%;
+        margin-top: 20px;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 10px;
+        border-bottom: 1px solid #ccc;
+    }
+
+    th { background: #0077cc; color: white; }
+</style>
+</head>
+<body>
+
+<header>Flashcard Review Race: Addition of Integers</header>
+
+<div class="container">
+
+<div>
+    <input id="studentName" placeholder="Enter your name">
+    <button onclick="joinGame()">Join</button>
+</div>
+
+<div class="timer" id="timer">Time: 60</div>
+
+<div class="card" id="question">Join to start</div>
+
+<input type="number" id="answer" placeholder="?">
+<br>
+<button onclick="submitAnswer()">Submit</button>
+<button onclick="startGame()">Start</button>
+
+<div class="feedback" id="feedback"></div>
+
+<h3>Class Leaderboard</h3>
+<table>
+<thead>
+<tr><th>Name</th><th>Correct</th><th>Attempted</th></tr>
+</thead>
+<tbody id="leaderboard"></tbody>
+</table>
+
+</div>
+
+<script>
+let currentAnswer = 0;
+let timeLeft = 60;
+let timerInterval;
+let gameActive = false;
+let currentPlayer = null;
+
+let players = JSON.parse(localStorage.getItem('players') || '{}');
+
+function savePlayers() {
+    localStorage.setItem('players', JSON.stringify(players));
+}
+
+function updateLeaderboard() {
+    const board = document.getElementById('leaderboard');
+    board.innerHTML = '';
+    Object.entries(players).forEach(([name, data]) => {
+        const row = `<tr><td>${name}</td><td>${data.correct}</td><td>${data.attempted}</td></tr>`;
+        board.innerHTML += row;
+    });
+}
+
+function joinGame() {
+    const name = document.getElementById('studentName').value.trim();
+    if (!name) return alert('Enter your name');
+
+    if (!players[name]) {
+        players[name] = { correct: 0, attempted: 0 };
+    }
+
+    currentPlayer = name;
+    savePlayers();
+    updateLeaderboard();
+    document.getElementById('question').innerText = 'Press Start';
+}
+
+function generateQuestion() {
+    let a = Math.floor(Math.random() * 21) - 10;
+    let b = Math.floor(Math.random() * 21) - 10;
+    currentAnswer = a + b;
+    document.getElementById('question').innerText = `${a} + ${b}`;
+}
+
+function submitAnswer() {
+    if (!gameActive || !currentPlayer) return;
+
+    let userAnswer = parseInt(document.getElementById('answer').value);
+    if (isNaN(userAnswer)) return;
+
+    players[currentPlayer].attempted++;
+
+    if (userAnswer === currentAnswer) {
+        players[currentPlayer].correct++;
+        document.getElementById('feedback').innerText = '✅ Correct!';
+    } else {
+        document.getElementById('feedback').innerText = `❌ Answer: ${currentAnswer}`;
+    }
+
+    savePlayers();
+    updateLeaderboard();
+
+    document.getElementById('answer').value = '';
+    generateQuestion();
+}
+
+function startGame() {
+    if (!currentPlayer) return alert('Join first!');
+
+    timeLeft = 60;
+    gameActive = true;
+    generateQuestion();
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer').innerText = `Time: ${timeLeft}`;
+
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            gameActive = false;
+            document.getElementById('question').innerText = "Time's up!";
+        }
+    }, 1000);
+}
+
+updateLeaderboard();
+</script>
+
+</body>
+</html>
